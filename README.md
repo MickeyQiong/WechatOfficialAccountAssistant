@@ -96,7 +96,13 @@ uv sync
 
 ### 3. 配置环境变量
 
-在 `assistant_flow/` 目录下创建 `.env` 文件：
+在 `assistant_flow/` 目录下复制 `.env.example` 为 `.env` 并填入实际值：
+
+```bash
+cp assistant_flow/.env.example assistant_flow/.env
+```
+
+编辑 `.env` 文件：
 
 ```bash
 # 必填
@@ -109,6 +115,12 @@ MODEL=gpt-4o
 WECHAT_APPID=wx_your_app_id
 WECHAT_APPSECRET=your_app_secret
 WECHAT_CONTENT_SOURCE_URL=https://your-site.com
+
+# 推荐：LangSmith 可观测性（LLM 调用追踪与调试）
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=lsv2_pt_your_api_key_here
+LANGSMITH_PROJECT=Wechat
 ```
 
 ### 4. 运行
@@ -245,6 +257,10 @@ docker compose up
 | `WECHAT_APP_ID`       | ❌   | 微信公众号 AppID（发布草稿时需要）        |
 | `WECHAT_APP_SECRET`   | ❌   | 微信公众号 AppSecret（发布草稿时需要）    |
 | `WECHAT_ARTICLES_DIR` | ❌   | 往期文章目录（默认 `knowledge/articles/`） |
+| `LANGSMITH_TRACING`   | ❌   | 启用 LangSmith 追踪（推荐 `true`） |
+| `LANGSMITH_API_KEY`   | ❌   | LangSmith API Key |
+| `LANGSMITH_PROJECT`   | ❌   | LangSmith 项目名（默认 `Wechat`） |
+| `LANGSMITH_ENDPOINT`  | ❌   | LangSmith API 地址 |
 
 ---
 
@@ -385,6 +401,43 @@ export WECHAT_ARTICLES_DIR=/path/to/your/articles
 
 1. 在 `.env` 中配置 `WECHAT_APPID` 和 `WECHAT_APPSECRET`（需已认证的微信服务号）
 2. 发布流程将自动调用 `PublishToDraftTool` 推送文章到微信草稿箱
+
+### LangSmith 可观测性（推荐）
+
+[LangSmith](https://smith.langchain.com) 是 LangChain 官方的 LLM 应用可观测性平台，可用于：
+
+- 🔍 **调用链路追踪**：可视化查看每个 Agent、Tool、LLM 调用的完整链路
+- 📊 **性能监控**：Token 用量、延迟、成本分析
+- 🐛 **调试诊断**：快速定位问题步骤，查看输入输出详情
+- 🧪 **实验管理**：对比不同 prompt/模型的效果
+
+#### 启用方式
+
+在 `.env` 文件中配置以下变量即可自动启用（无需修改代码）：
+
+```bash
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=lsv2_pt_your_api_key_here
+LANGSMITH_PROJECT=Wechat
+```
+
+#### 查看追踪数据
+
+1. 访问 [smith.langchain.com](https://smith.langchain.com)
+2. 登录后选择项目 `Wechat`
+3. 即可查看每次运行的全部调用链路
+
+#### Docker 中使用 LangSmith
+
+```bash
+docker run --rm \
+  --env-file .env \
+  -v $(pwd)/output:/app/output \
+  wechat-article-assistant
+```
+
+> `.env` 中包含 LangSmith 配置，通过 `--env-file` 自动注入容器。
 
 ---
 

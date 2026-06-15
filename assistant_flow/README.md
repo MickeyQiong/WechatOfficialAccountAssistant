@@ -1,56 +1,54 @@
-# {{crew_name}} Crew
+# Assistant Flow — 微信公众号文章发表助手
 
-Welcome to the {{crew_name}} Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+基于 [CrewAI](https://crewai.com) 多智能体框架的微信公众号文章自动生成与发布系统。
 
-## Installation
+> 完整文档请参见项目根目录的 [README.md](../README.md)
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
-
-First, if you haven't already, install uv:
+## 快速开始
 
 ```bash
-pip install uv
+# 1. 安装依赖
+uv sync
+
+# 2. 配置环境变量
+cp .env.example .env
+# 编辑 .env，填入 OPENAI_API_KEY 等
+
+# 3. 运行
+uv run kickoff
 ```
 
-Next, navigate to your project directory and install the dependencies:
+## 项目结构
 
-(Optional) Lock the dependencies and install them by using the CLI command:
+```
+assistant_flow/
+├── pyproject.toml              # 项目配置与依赖
+├── .env.example                # 环境变量模板（含 LangSmith 配置）
+├── Dockerfile                  # Docker 镜像定义
+├── knowledge/articles/         # 往期文章知识库
+└── src/assistant_flow/
+    ├── main.py                 # Flow 主流程编排
+    ├── crews/                  # 智能体团队
+    │   ├── content_crew/       # 内容创作团队
+    │   └── publishing_crew/    # 发布团队
+    └── tools/                  # 自定义工具
+        ├── langchain_tools.py  # 搜索/图片/格式/发布
+        └── llamaindex_tools.py # RAG/风格/链接
+```
+
+## LangSmith 可观测性
+
+项目已集成 [LangSmith](https://smith.langchain.com) 用于 LLM 调用链路的追踪与监控。
+
+在 `.env` 中配置：
+
 ```bash
-crewai install
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=lsv2_pt_your_key
+LANGSMITH_PROJECT=Wechat
 ```
 
-### Customizing
+启动时自动检测并初始化，所有 Agent 调用、Tool 调用、LLM 请求都将自动追踪。
 
-**Add your `OPENAI_API_KEY` into the `.env` file**
-
-- Modify `src/assistant_flow/config/agents.yaml` to define your agents
-- Modify `src/assistant_flow/config/tasks.yaml` to define your tasks
-- Modify `src/assistant_flow/crew.py` to add your own logic, tools and specific args
-- Modify `src/assistant_flow/main.py` to add custom inputs for your agents and tasks
-
-## Running the Project
-
-To kickstart your flow and begin execution, run this from the root folder of your project:
-
-```bash
-crewai run
-```
-
-This command initializes the assistant-flow Flow as defined in your configuration.
-
-This example, unmodified, will run a content creation flow on AI Agents and save the output to `output/post.md`.
-
-## Understanding Your Crew
-
-The assistant-flow Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
-
-## Support
-
-For support, questions, or feedback regarding the {{crew_name}} Crew or crewAI.
-
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
-
-Let's create wonders together with the power and simplicity of crewAI.
+详见主 [README.md](../README.md#langsmith-可观测性推荐) 了解完整用法。

@@ -19,15 +19,52 @@ Flow 流程:
   Step 3: 保存到本地 output/ 目录
 """
 
+import os
 from pathlib import Path
 from datetime import datetime
 
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 from crewai.flow import Flow, listen, start
 
 from assistant_flow.crews.content_crew.content_crew import ContentCrew
 from assistant_flow.crews.publishing_crew.publishing_crew import PublishingCrew
+
+# ---------------------------------------------------------------------------
+# LangSmith 追踪配置（自动从环境变量读取）
+# ---------------------------------------------------------------------------
+# LangSmith 用于 LLM 调用链路的可观测性：trace 记录、性能监控、调试分析。
+# 通过环境变量配置（LANGSMITH_TRACING / LANGSMITH_API_KEY / LANGSMITH_PROJECT）
+# 安装 langsmith 包后，LangChain 组件会自动将调用链路发送到 LangSmith 平台。
+# ---------------------------------------------------------------------------
+
+def _setup_langsmith():
+    """初始化 LangSmith 追踪（若环境变量已配置）。"""
+    if os.getenv("LANGSMITH_TRACING", "").lower() not in ("true", "1"):
+        return  # 未启用追踪
+
+    try:
+        import langsmith
+
+        # LangSmith 通过 LANGSMITH_* 环境变量自动配置
+        # 无需额外代码，但我们可以打印一条确认信息
+        project = os.getenv("LANGSMITH_PROJECT", "default")
+        endpoint = os.getenv("LANGSMITH_ENDPOINT", "https://api.smith.langchain.com")
+        print(f"🔍 LangSmith 追踪已启用 → 项目: {project}")
+        print(f"   Endpoint: {endpoint}")
+
+        # 可选：设置全局 tracing context
+        # langsmith.Client() 会自动读取 LANGSMITH_API_KEY
+    except ImportError:
+        print("⚠️  langsmith 包未安装，追踪功能不可用。")
+        print("   请运行: uv add langsmith")
+    except Exception as exc:
+        print(f"⚠️  LangSmith 初始化失败: {exc}")
+
+
+# 模块加载时执行（确保在 CrewAI 工作流启动前完成配置）
+_setup_langsmith()
 
 
 # ---------------------------------------------------------------------------

@@ -56,6 +56,11 @@ ENV PYTHONPATH="/app/src:$PYTHONPATH"
 #   WECHAT_APP_SECRET     微信公众号 AppSecret（发布草稿时必填）
 #   WECHAT_ARTICLES_DIR   往期文章目录（可选，默认 knowledge/articles/）
 #   MODEL                 默认模型（可选，如 gpt-4o）
+#
+#   LANGSMITH_TRACING     启用 LangSmith 追踪（推荐: true）
+#   LANGSMITH_API_KEY     LangSmith API Key
+#   LANGSMITH_PROJECT     LangSmith 项目名（默认: Wechat）
+#   LANGSMITH_ENDPOINT    LangSmith API 地址（默认: https://api.smith.langchain.com）
 # ────────────────────────────────────────────────────────────────
 
 # 默认 API 基础 URL（可通过环境变量覆盖）
