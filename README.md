@@ -418,8 +418,8 @@ export WECHAT_ARTICLES_DIR=/path/to/your/articles
 ```bash
 LANGSMITH_TRACING=true
 LANGSMITH_ENDPOINT=https://api.smith.langchain.com
-LANGSMITH_API_KEY=lsv2_pt_your_api_key_here
-LANGSMITH_PROJECT=Wechat
+LANGSMITH_API_KEY=***
+LANGSMITH_PROJECT=***
 ```
 
 #### 查看追踪数据
