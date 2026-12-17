@@ -1,10 +1,12 @@
-from crewai import Agent, Crew, LLM, Process, Task
+from crewai import Agent, Crew, Process, Task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from crewai.project import CrewBase, agent, crew, task
 
+from assistant_flow.llm_config import get_llm
 from assistant_flow.tools.langchain_tools import (
     ImageGenerationTool,
     WeChatFormatValidatorTool,
+    PublishToDraftTool,
 )
 
 
@@ -12,8 +14,8 @@ from assistant_flow.tools.langchain_tools import (
 class PublishingCrew:
     """发布团队 — 插图 + 排版 + 审校 + 合规 + 发布
 
-    LLM 配置: 使用 CrewAI LLM（底层通过 litellm 调用 OpenAI API，
-    与 langchain_openai.ChatOpenAI 使用相同的 API 端点）。
+    LLM 配置: 通过 assistant_flow.llm_config.get_llm 统一从环境变量读取
+    （MODEL / OPENAI_BASE_URL）。
     """
 
     agents: list[BaseAgent]
@@ -22,12 +24,9 @@ class PublishingCrew:
     agents_config = "config/agents.yaml"
     tasks_config = "config/tasks.yaml"
 
-    # ── LLM 配置（使用 crewai.LLM，底层 litellm 与 langchain_openai 同 API）──
+    # ── LLM 配置（从环境变量读取 MODEL / OPENAI_BASE_URL）──
     def _llm(self):
-        return LLM(
-            model="openai/gpt-4o",
-            temperature=0.5,
-        )
+        return get_llm(temperature=0.5)
 
     # ── Agents ────────────────────────────────────────────────────
 
@@ -70,6 +69,7 @@ class PublishingCrew:
         return Agent(
             config=self.agents_config["draft_publisher"],  # type: ignore[index]
             llm=self._llm(),
+            tools=[PublishToDraftTool()],
             verbose=True,
         )
 
@@ -119,4 +119,5 @@ class PublishingCrew:
             tasks=self.tasks,
             process=Process.sequential,
             verbose=True,
+            tracing=True,
         )

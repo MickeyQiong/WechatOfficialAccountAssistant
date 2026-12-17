@@ -1,7 +1,8 @@
-from crewai import Agent, Crew, LLM, Process, Task
+from crewai import Agent, Crew, Process, Task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from crewai.project import CrewBase, agent, crew, task
 
+from assistant_flow.llm_config import get_llm
 from assistant_flow.tools.langchain_tools import WebSearchTool
 from assistant_flow.tools.llamaindex_tools import (
     ArticleArchiveTool,
@@ -19,8 +20,8 @@ class ContentCrew:
     利用 LlamaIndex 分析往期文章风格、检索相关知识片段、
     自动生成内部链接推荐，确保新文章与公众号品牌调性一致。
 
-    LLM 配置: 使用 CrewAI LLM（底层通过 litellm 调用 OpenAI API，
-    与 langchain_openai.ChatOpenAI 使用相同的 API 端点）。
+    LLM 配置: 通过 assistant_flow.llm_config.get_llm 统一从环境变量读取
+    （MODEL / OPENAI_BASE_URL）。
     """
 
     agents: list[BaseAgent]
@@ -29,12 +30,9 @@ class ContentCrew:
     agents_config = "config/agents.yaml"
     tasks_config = "config/tasks.yaml"
 
-    # ── LLM 配置（使用 crewai.LLM，底层 litellm 与 langchain_openai 同 API）──
+    # ── LLM 配置（从环境变量读取 MODEL / OPENAI_BASE_URL）──
     def _llm(self):
-        return LLM(
-            model="openai/gpt-4o",
-            temperature=0.7,
-        )
+        return get_llm(temperature=0.7)
 
     # ── Agents ────────────────────────────────────────────────────
 
@@ -139,4 +137,5 @@ class ContentCrew:
             tasks=self.tasks,
             process=Process.sequential,
             verbose=True,
+            tracing=True,
         )

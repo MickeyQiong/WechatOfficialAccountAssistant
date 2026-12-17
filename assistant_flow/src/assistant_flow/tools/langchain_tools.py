@@ -206,7 +206,7 @@ class WeChatFormatValidatorTool(BaseTool):
     )
     args_schema: Type[BaseModel] = WeChatFormatInput
 
-    def _run(self, content: str) -> str:
+    def _run(self, content: str, cover_image_url: Optional[str] = None) -> str:
         """执行格式校验并返回报告。"""
         issues = []
         passed = []
@@ -342,12 +342,17 @@ class PublishToDraftTool(BaseTool):
             return f"❌ 发布失败：{str(exc)}"
 
     def _get_access_token(self) -> str:
-        """从环境变量获取或调用微信接口获取 access_token。"""
+        """从环境变量获取或调用微信接口获取 access_token。
+
+        兼容两种环境变量命名：
+          - WECHAT_APPID / WECHAT_APPSECRET（官方推荐）
+          - WECHAT_APP_ID / WECHAT_APP_SECRET（旧命名）
+        """
         if os.getenv("WECHAT_ACCESS_TOKEN"):
             return os.getenv("WECHAT_ACCESS_TOKEN")
 
-        appid = os.getenv("WECHAT_APPID")
-        secret = os.getenv("WECHAT_APPSECRET")
+        appid = os.getenv("WECHAT_APPID") or os.getenv("WECHAT_APP_ID")
+        secret = os.getenv("WECHAT_APPSECRET") or os.getenv("WECHAT_APP_SECRET")
         if not appid or not secret:
             raise ValueError(
                 "缺少微信认证配置，请设置 WECHAT_APPID 和 WECHAT_APPSECRET 环境变量。"

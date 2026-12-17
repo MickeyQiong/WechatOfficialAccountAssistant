@@ -1,4 +1,9 @@
-from .langchain_tools import WebSearchTool, ImageGenerationTool, WeChatFormatValidatorTool
+from .langchain_tools import (
+    WebSearchTool,
+    ImageGenerationTool,
+    WeChatFormatValidatorTool,
+    PublishToDraftTool,
+)
 from .llamaindex_tools import (
     ArticleArchiveTool,
     InternalLinkingTool,
@@ -12,6 +17,7 @@ __all__ = [
     "WebSearchTool",
     "ImageGenerationTool",
     "WeChatFormatValidatorTool",
+    "PublishToDraftTool",
     # LlamaIndex 工具
     "ArticleArchiveTool",
     "StyleReferenceTool",

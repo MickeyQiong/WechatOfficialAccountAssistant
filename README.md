@@ -16,7 +16,7 @@
 - 🔗 **智能内部链接**：自动发现相关往期文章，生成「相关阅读」板块
 - 📤 **一键发布**：支持生成 Markdown 草稿并推送至微信公众号草稿箱
 
----
+***
 
 ## 🏗️ 系统架构
 
@@ -48,31 +48,31 @@
 
 ### Agent 角色矩阵
 
-| Crew               | Agent 角色 | 职责                                 |
-| ------------------ | ---------- | ------------------------------------ |
-| **ContentCrew**    | 内容规划师 | 分析选题、设计大纲、优化标题         |
-|                    | 风格分析师 | 学习往期文章风格，输出「风格指南卡」 |
-|                    | 网络搜索员 | 搜索最新资讯、数据、案例             |
-|                    | 配图生成师 | 设计封面图与插图方案                 |
-|                    | 文章撰写者 | 撰写完整文章、添加内部链接           |
-| **PublishingCrew** | 插画设计师 | 设计封面图和内容插图                 |
-|                    | 排版设计师 | 微信 Markdown 排版优化               |
-|                    | 审核校对员 | 文字校对、逻辑审核                   |
-|                    | 合规审查员 | 微信平台规范检查                     |
-|                    | 草稿发布员 | 生成最终草稿并保存/推送              |
+| Crew               | Agent 角色 | 职责                 |
+| ------------------ | -------- | ------------------ |
+| **ContentCrew**    | 内容规划师    | 分析选题、设计大纲、优化标题     |
+| <br />             | 风格分析师    | 学习往期文章风格，输出「风格指南卡」 |
+| <br />             | 网络搜索员    | 搜索最新资讯、数据、案例       |
+| <br />             | 配图生成师    | 设计封面图与插图方案         |
+| <br />             | 文章撰写者    | 撰写完整文章、添加内部链接      |
+| **PublishingCrew** | 插画设计师    | 设计封面图和内容插图         |
+| <br />             | 排版设计师    | 微信 Markdown 排版优化   |
+| <br />             | 审核校对员    | 文字校对、逻辑审核          |
+| <br />             | 合规审查员    | 微信平台规范检查           |
+| <br />             | 草稿发布员    | 生成最终草稿并保存/推送       |
 
----
+***
 
 ## 📋 环境要求
 
-| 依赖             | 版本/说明                                           |
-| ---------------- | --------------------------------------------------- |
-| Python           | `>=3.10, <3.14`                                     |
-| UV               | 包管理器，[安装指南](https://docs.astral.sh/uv/)    |
-| OpenAI API       | 需要`OPENAI_API_KEY`                                |
-| 微信接口（可选） | 发布到草稿箱需要`WECHAT_APPID` + `WECHAT_APPSECRET` |
+| 依赖         | 版本/说明                                       |
+| ---------- | ------------------------------------------- |
+| Python     | `>=3.10, <3.14`                             |
+| UV         | 包管理器，[安装指南](https://docs.astral.sh/uv/)     |
+| OpenAI API | 需要`OPENAI_API_KEY`                          |
+| 微信接口（可选）   | 发布到草稿箱需要`WECHAT_APPID` + `WECHAT_APPSECRET` |
 
----
+***
 
 ## 🚀 快速开始
 
@@ -132,7 +132,7 @@ uv run kickoff
 
 运行后，默认以 **「AI Agent 如何改变企业工作方式」** 为标题生成文章，输出到 `output/wechat_article.md`。
 
----
+***
 
 ## 📖 使用方式
 
@@ -172,7 +172,7 @@ print(result)  # 最终文章内容
 print(flow.state.final_article)  # 结构化访问
 ```
 
----
+***
 
 ## 🐳 Docker 部署
 
@@ -185,7 +185,7 @@ docker build -t wechat-article-assistant .
 
 ### 运行容器
 
-**使用 `.env` 文件注入环境变量（推荐）：**
+**使用** **`.env`** **文件注入环境变量（推荐）：**
 
 ```bash
 docker run --rm \
@@ -249,20 +249,20 @@ docker compose up
 
 ### 环境变量说明
 
-| 变量                  | 必填 | 说明                                      |
-| --------------------- | ---- | ----------------------------------------- |
-| `OPENAI_API_KEY`      | ✅   | OpenAI API 密钥                           |
-| `OPENAI_BASE_URL`     | ❌   | OpenAI 兼容 API 地址（默认官方地址）      |
-| `MODEL`               | ❌   | 模型名称（默认 `gpt-4o`）                 |
-| `WECHAT_APP_ID`       | ❌   | 微信公众号 AppID（发布草稿时需要）        |
-| `WECHAT_APP_SECRET`   | ❌   | 微信公众号 AppSecret（发布草稿时需要）    |
-| `WECHAT_ARTICLES_DIR` | ❌   | 往期文章目录（默认 `knowledge/articles/`） |
-| `LANGSMITH_TRACING`   | ❌   | 启用 LangSmith 追踪（推荐 `true`） |
-| `LANGSMITH_API_KEY`   | ❌   | LangSmith API Key |
-| `LANGSMITH_PROJECT`   | ❌   | LangSmith 项目名（默认 `Wechat`） |
-| `LANGSMITH_ENDPOINT`  | ❌   | LangSmith API 地址 |
+| 变量                    | 必填 | 说明                               |
+| --------------------- | -- | -------------------------------- |
+| `OPENAI_API_KEY`      | ✅  | OpenAI API 密钥                    |
+| `OPENAI_BASE_URL`     | ❌  | OpenAI 兼容 API 地址（默认官方地址）         |
+| `MODEL`               | ❌  | 模型名称（默认 `gpt-4o`）                |
+| `WECHAT_APP_ID`       | ❌  | 微信公众号 AppID（发布草稿时需要）             |
+| `WECHAT_APP_SECRET`   | ❌  | 微信公众号 AppSecret（发布草稿时需要）         |
+| `WECHAT_ARTICLES_DIR` | ❌  | 往期文章目录（默认 `knowledge/articles/`） |
+| `LANGSMITH_TRACING`   | ❌  | 启用 LangSmith 追踪（推荐 `true`）       |
+| `LANGSMITH_API_KEY`   | ❌  | LangSmith API Key                |
+| `LANGSMITH_PROJECT`   | ❌  | LangSmith 项目名（默认 `Wechat`）       |
+| `LANGSMITH_ENDPOINT`  | ❌  | LangSmith API 地址                 |
 
----
+***
 
 ## 📁 项目结构
 
@@ -306,30 +306,30 @@ WechatOfficialAccountAssistant/
         └── wechat_article_meta.md        # 元信息
 ```
 
----
+***
 
 ## 🛠️ 核心工具
 
 ### LlamaIndex 工具集（`llamaindex_tools.py`）
 
-| 工具                   | 功能         | 说明                                     |
-| ---------------------- | ------------ | ---------------------------------------- |
+| 工具                     | 功能     | 说明                   |
+| ---------------------- | ------ | -------------------- |
 | `ArticleArchiveTool`   | 往期文章检索 | 基于向量索引的语义搜索，找到历史相关文章 |
-| `StyleReferenceTool`   | 写作风格分析 | 自动分析语气、开头模式、金句频率等       |
-| `InternalLinkingTool`  | 智能内部链接 | 发现相关往期文章，生成「相关阅读」板块   |
-| `TopicGapAnalysisTool` | 主题空白分析 | 分析内容矩阵，发现选题差异化方向         |
+| `StyleReferenceTool`   | 写作风格分析 | 自动分析语气、开头模式、金句频率等    |
+| `InternalLinkingTool`  | 智能内部链接 | 发现相关往期文章，生成「相关阅读」板块  |
+| `TopicGapAnalysisTool` | 主题空白分析 | 分析内容矩阵，发现选题差异化方向     |
 | `KnowledgeRAGTool`     | 知识片段检索 | 从往期文章中提取可复用的数据、案例、金句 |
 
 ### LangChain 工具集（`langchain_tools.py`）
 
-| 工具                        | 功能        | 说明                                |
-| --------------------------- | ----------- | ----------------------------------- |
+| 工具                          | 功能      | 说明                      |
+| --------------------------- | ------- | ----------------------- |
 | `WebSearchTool`             | 网络搜索    | DuckDuckGo 搜索，获取最新资讯和数据 |
-| `ImageGenerationTool`       | AI 图片生成 | DALL·E 生成封面图与插图            |
-| `WeChatFormatValidatorTool` | 格式校验    | 检查标题长度、敏感词、排版结构等    |
-| `PublishToDraftTool`        | 草稿发布    | 调用微信 API 推送到草稿箱           |
+| `ImageGenerationTool`       | AI 图片生成 | DALL·E 生成封面图与插图         |
+| `WeChatFormatValidatorTool` | 格式校验    | 检查标题长度、敏感词、排版结构等        |
+| `PublishToDraftTool`        | 草稿发布    | 调用微信 API 推送到草稿箱         |
 
----
+***
 
 ## 📝 往期文章知识库
 
@@ -347,7 +347,7 @@ WechatOfficialAccountAssistant/
 
 支持的格式：`.md` 文件，自动提取标题、日期、标签等信息。
 
----
+***
 
 ## 🔄 完整工作流
 
@@ -362,7 +362,7 @@ WechatOfficialAccountAssistant/
 9. **合规审查** → 检查敏感词、诱导用语、违规风险
 10. **草稿发布** → 保存 Markdown 文件 + 推送草稿箱（可选）
 
----
+***
 
 ## 📤 输出说明
 
@@ -371,7 +371,7 @@ WechatOfficialAccountAssistant/
 - **`wechat_article.md`** — 完整的最终文章（Markdown 格式），可直接复制到微信后台
 - **`wechat_article_meta.md`** — 文章元信息（标题、字数、时间等）
 
----
+***
 
 ## ⚙️ 高级配置
 
@@ -439,13 +439,13 @@ docker run --rm \
 
 > `.env` 中包含 LangSmith 配置，通过 `--env-file` 自动注入容器。
 
----
+***
 
 ## 📄 许可证
 
 [MIT License](./LICENSE)
 
----
+***
 
 ## 🙏 致谢
 

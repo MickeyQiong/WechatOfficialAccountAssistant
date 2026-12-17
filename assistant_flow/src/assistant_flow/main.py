@@ -122,12 +122,14 @@ class WechatArticleFlow(Flow[WechatArticleState]):
         print("=" * 60)
 
         if crewai_trigger_payload:
-            self.state.title = crewai_trigger_payload.get("title", "")
-            print(f"📌 收到触发标题: {self.state.title}")
-        else:
+            self.state.title = (crewai_trigger_payload.get("title") or "").strip()
+
+        if not self.state.title:
             # 默认演示标题
             self.state.title = "AI Agent 如何改变企业工作方式"
-            print(f"📌 使用默认演示标题: {self.state.title}")
+            print(f"📌 未提供有效标题，使用默认演示标题: {self.state.title}")
+        else:
+            print(f"📌 收到触发标题: {self.state.title}")
 
         print(f"⏰ 开始时间: {self.state.created_at}")
         print("=" * 60 + "\n")
@@ -197,8 +199,12 @@ class WechatArticleFlow(Flow[WechatArticleState]):
         """
         保存最终文章并输出汇总报告。
         """
-        output_dir = Path("output")
-        output_dir.mkdir(exist_ok=True)
+        output_dir = Path(os.getenv("OUTPUT_DIR", "output"))
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        if not self.state.final_article:
+            print("⚠️  最终文章为空，跳过保存。请检查上游任务是否成功。")
+            return
 
         # 保存文章
         article_path = output_dir / "wechat_article.md"

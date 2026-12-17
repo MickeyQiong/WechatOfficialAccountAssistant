@@ -31,6 +31,13 @@ logger = logging.getLogger(__name__)
 _global_index: Any = None
 _global_documents: list[dict[str, str]] = []
 
+# 往期文章读取缓存（以目录 mtime 判断是否需要重新加载）
+_articles_cache: Optional[list[dict[str, str]]] = None
+_articles_cache_mtime: Optional[float] = None
+
+# 向量索引构建失败标记（避免每次运行都重复尝试构建并卡顿）
+_index_build_failed: bool = False
+
 
 def _get_articles_dir() -> Path:
     """确定往期文章目录路径。"""
@@ -45,32 +52,55 @@ def _get_articles_dir() -> Path:
 
 
 def _load_articles() -> list[dict[str, str]]:
-    """从目录中加载往期文章（返回标题、内容、文件名 等元信息）。"""
+    """从目录中加载往期文章（返回标题、内容、文件名 等元信息）。
+
+    结果按目录 mtime 缓存，避免每次工具调用都重复读取磁盘。
+    """
+    global _articles_cache, _articles_cache_mtime
+
     articles_dir = _get_articles_dir()
-    articles: list[dict[str, str]] = []
 
     if not articles_dir.exists():
         logger.warning(f"往期文章目录不存在: {articles_dir}")
-        return articles
+        return []
+
+    try:
+        dir_mtime = articles_dir.stat().st_mtime
+    except OSError:
+        dir_mtime = None
+
+    # 目录未变化时直接返回缓存
+    if (
+        _articles_cache is not None
+        and dir_mtime is not None
+        and dir_mtime == _articles_cache_mtime
+    ):
+        return _articles_cache
+
+    articles: list[dict[str, str]] = []
 
     for filepath in articles_dir.glob("*.md"):
         try:
             content = filepath.read_text(encoding="utf-8")
-            # 从 Markdown 中提取标题（第一个 # 行）
             title = ""
             date = ""
             tags = ""
+            # 从 Markdown 中提取标题（第一个 # 行）和元信息（> 引用行）
             for line in content.splitlines():
-                if line.startswith("# ") and not title:
-                    title = line[2:].strip()
-                if line.startswith("> 发表日期:"):
-                    match = re.search(r"发表日期:\s*(\S+)", line)
-                    if match:
-                        date = match.group(1)
-                if line.startswith("> 发表日期:") and "标签:" in line:
-                    match = re.search(r"标签:\s*(.+)", line)
-                    if match:
-                        tags = match.group(1)
+                stripped = line.strip()
+                if stripped.startswith("# ") and not title:
+                    title = stripped[2:].strip()
+                    continue
+                if stripped.startswith(">"):
+                    # 元数据字段（发表日期 / 标签可同行或分行）
+                    if "发表日期" in stripped and not date:
+                        match = re.search(r"发表日期\s*[:：]\s*(\S+)", stripped)
+                        if match:
+                            date = match.group(1)
+                    if "标签" in stripped and not tags:
+                        match = re.search(r"标签\s*[:：]\s*(.+)", stripped)
+                        if match:
+                            tags = match.group(1).strip()
 
             articles.append({
                 "title": title or filepath.stem,
@@ -83,15 +113,25 @@ def _load_articles() -> list[dict[str, str]]:
         except Exception as e:
             logger.warning(f"读取文章失败 {filepath}: {e}")
 
+    _articles_cache = articles
+    _articles_cache_mtime = dir_mtime
     return articles
 
 
 def _build_index(force_rebuild: bool = False) -> Any:
-    """构建 LlamaIndex 向量索引（懒加载，单例模式）。"""
-    global _global_index, _global_documents
+    """构建 LlamaIndex 向量索引（懒加载，单例模式）。
+
+    构建失败（如 embedding API 不可用）时返回 None，调用方会降级到
+    关键词匹配（_fallback_search）。失败状态会被缓存，避免重复卡顿。
+    """
+    global _global_index, _global_documents, _index_build_failed
 
     if _global_index is not None and not force_rebuild:
         return _global_index
+
+    # 上次构建失败且未强制重建，直接降级，避免再次长时间等待 embedding
+    if _index_build_failed and not force_rebuild:
+        return None
 
     articles = _load_articles()
     _global_documents = articles
@@ -104,11 +144,18 @@ def _build_index(force_rebuild: bool = False) -> Any:
         from llama_index.core import Document, Settings, VectorStoreIndex
         from llama_index.embeddings.openai import OpenAIEmbedding
 
-        # 配置 embedding 模型
-        Settings.embed_model = OpenAIEmbedding(
-            model="text-embedding-3-small",
-            api_key=os.getenv("OPENAI_API_KEY"),
-        )
+        # 配置 embedding 模型（api_base/timeout 均从环境变量读取，
+        # 避免默认请求 OpenAI 官方端点导致长时间挂起）
+        embedding_kwargs: dict[str, Any] = {
+            "model": os.getenv("EMBEDDING_MODEL", "text-embedding-3-small"),
+            "api_key": os.getenv("OPENAI_API_KEY"),
+            "timeout": int(os.getenv("EMBEDDING_TIMEOUT", "30")),
+        }
+        api_base = os.getenv("OPENAI_BASE_URL")
+        if api_base:
+            embedding_kwargs["api_base"] = api_base
+
+        Settings.embed_model = OpenAIEmbedding(**embedding_kwargs)
 
         # 构建文档
         llama_docs = []
@@ -133,11 +180,18 @@ def _build_index(force_rebuild: bool = False) -> Any:
             )
 
         _global_index = VectorStoreIndex.from_documents(llama_docs)
+        _index_build_failed = False
         logger.info(f"LlamaIndex 索引构建完成，共 {len(llama_docs)} 篇文章")
 
     except ImportError:
         logger.warning("llama-index 未安装，将使用关键词匹配降级方案")
         _global_index = None
+        _index_build_failed = True
+    except Exception as e:
+        # 网络错误、认证失败、embedding 模型不存在等均降级到关键词匹配
+        logger.warning(f"向量索引构建失败，降级到关键词匹配: {e}")
+        _global_index = None
+        _index_build_failed = True
 
     return _global_index
 
@@ -165,6 +219,35 @@ def _fallback_search(query: str) -> list[dict[str, str]]:
 
     results.sort(key=lambda x: x[0], reverse=True)
     return [r[1] for r in results[:5]]
+
+
+def _retrieve_articles(query: str, top_k: int = 5) -> list[dict[str, str]]:
+    """统一的往期文章检索入口（语义检索 + 关键词降级）。
+
+    返回的文章字典字段：title / date / tags / content / score。
+    供各工具复用，避免重复实现检索与降级逻辑。
+    """
+    index = _build_index()
+
+    if index is None:
+        return _fallback_search(query)[:top_k]
+
+    try:
+        retriever = index.as_retriever(similarity_top_k=top_k)
+        nodes = retriever.retrieve(query)
+        return [
+            {
+                "title": n.metadata.get("title", "未知"),
+                "date": n.metadata.get("date", ""),
+                "tags": n.metadata.get("tags", ""),
+                "content": n.get_text(),
+                "score": f"{n.score:.3f}",
+            }
+            for n in nodes
+        ]
+    except Exception as e:
+        logger.warning(f"LlamaIndex 检索失败，降级到关键词匹配: {e}")
+        return _fallback_search(query)[:top_k]
 
 
 # ---------------------------------------------------------------------------
@@ -197,28 +280,7 @@ class ArticleArchiveTool(BaseTool):
 
     def _run(self, query: str, top_k: int = 5) -> str:
         """执行语义检索。"""
-        index = _build_index()
-
-        if index is None:
-            # 降级到关键词匹配
-            articles = _fallback_search(query)[:top_k]
-        else:
-            try:
-                retriever = index.as_retriever(similarity_top_k=top_k)
-                nodes = retriever.retrieve(query)
-                articles = [
-                    {
-                        "title": n.metadata.get("title", "未知"),
-                        "date": n.metadata.get("date", ""),
-                        "tags": n.metadata.get("tags", ""),
-                        "content": n.get_text(),
-                        "score": f"{n.score:.3f}",
-                    }
-                    for n in nodes
-                ]
-            except Exception as e:
-                logger.warning(f"LlamaIndex 检索失败，降级到关键词匹配: {e}")
-                articles = _fallback_search(query)[:top_k]
+        articles = _retrieve_articles(query, top_k=top_k)
 
         if not articles:
             return "未找到与查询相关的往期文章。可能是往期文章库为空，请先在 knowledge/articles/ 目录下添加文章。"
@@ -271,23 +333,7 @@ class StyleReferenceTool(BaseTool):
 
     def _run(self, topic: str) -> str:
         """分析往期文章风格。"""
-        index = _build_index()
-
-        if index is None:
-            articles = _fallback_search(topic)[:3]
-        else:
-            try:
-                retriever = index.as_retriever(similarity_top_k=3)
-                nodes = retriever.retrieve(f"写作风格 语气 排版 {topic}")
-                articles = [
-                    {
-                        "title": n.metadata.get("title", "未知"),
-                        "content": n.get_text(),
-                    }
-                    for n in nodes
-                ]
-            except Exception:
-                articles = _fallback_search(topic)[:3]
+        articles = _retrieve_articles(f"写作风格 语气 排版 {topic}", top_k=3)
 
         if not articles:
             return "未找到往期文章，无法分析风格。请先在 knowledge/articles/ 目录下添加文章。"
@@ -407,25 +453,7 @@ class InternalLinkingTool(BaseTool):
 
     def _run(self, topic: str, max_links: int = 3) -> str:
         """发现并推荐内部链接。"""
-        index = _build_index()
-
-        if index is None:
-            articles = _fallback_search(topic)[:max_links]
-        else:
-            try:
-                retriever = index.as_retriever(similarity_top_k=max_links)
-                nodes = retriever.retrieve(topic)
-                articles = [
-                    {
-                        "title": n.metadata.get("title", "未知"),
-                        "date": n.metadata.get("date", ""),
-                        "tags": n.metadata.get("tags", ""),
-                        "score": f"{n.score:.3f}",
-                    }
-                    for n in nodes
-                ]
-            except Exception:
-                articles = _fallback_search(topic)[:max_links]
+        articles = _retrieve_articles(topic, top_k=max_links)
 
         if not articles:
             return "未找到可关联的往期文章。建议手动添加相关阅读链接。"
@@ -579,24 +607,7 @@ class KnowledgeRAGTool(BaseTool):
 
     def _run(self, question: str, top_k: int = 3) -> str:
         """从往期文章中检索知识片段。"""
-        index = _build_index()
-
-        if index is None:
-            articles = _fallback_search(question)[:top_k]
-        else:
-            try:
-                retriever = index.as_retriever(similarity_top_k=top_k)
-                nodes = retriever.retrieve(question)
-                articles = [
-                    {
-                        "title": n.metadata.get("title", "未知"),
-                        "content": n.get_text(),
-                        "score": f"{n.score:.3f}",
-                    }
-                    for n in nodes
-                ]
-            except Exception:
-                articles = _fallback_search(question)[:top_k]
+        articles = _retrieve_articles(question, top_k=top_k)
 
         if not articles:
             return "未从往期文章中找到相关知识点。建议通过网络搜索补充。"
